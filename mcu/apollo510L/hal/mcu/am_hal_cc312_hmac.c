@@ -283,7 +283,11 @@ am_hal_cc312_hmac(am_hal_cc312_sha_mode_e mode,
                   uint8_t *output)
 {
     uint32_t status;
-    am_hal_cc312_hmac_context_t ctx;
+
+    // am_hal_cc312_hmac_context_t contains am_hal_cc312_sha_context_t
+    // which is more strictly aligned (32 bytes) than the
+    // stack (8 bytes). Declare it static to avoid the compiler error.
+    static am_hal_cc312_hmac_context_t ctx;
 
     status = am_hal_cc312_hmac_start(&ctx, mode, key, keyLen);
     if (status != AM_HAL_STATUS_SUCCESS)

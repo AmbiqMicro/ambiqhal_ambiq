@@ -201,7 +201,10 @@ srp_hash(am_hal_cc312_sha_mode_e mode,
 {
     uint32_t status;
     uint32_t i;
-    am_hal_cc312_sha_context_t ctx;
+
+    // am_hal_cc312_sha_context_t is more strictly aligned (32 bytes) than the
+    // stack (8 bytes). Declare it static to avoid the compiler error.
+    static am_hal_cc312_sha_context_t ctx;
 
     status = am_hal_cc312_sha_context_init(&ctx, mode);
     if (status != AM_HAL_STATUS_SUCCESS)

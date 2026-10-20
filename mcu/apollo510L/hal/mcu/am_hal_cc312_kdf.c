@@ -129,7 +129,11 @@ am_hal_cc312_hkdf_expand(am_hal_cc312_sha_mode_e mode,
     uint32_t produced = 0;
     uint8_t counter = 1;
     uint8_t block[AM_HAL_SHA256_DIGEST_SIZE];
-    am_hal_cc312_hmac_context_t ctx;
+
+    // am_hal_cc312_hmac_context_t contains am_hal_cc312_sha_context_t
+    // which is more strictly aligned (32 bytes) than the
+    // stack (8 bytes). Declare it static to avoid the compiler error.
+    static am_hal_cc312_hmac_context_t ctx;
 
     if ((prk == NULL) || (okm == NULL))
     {
@@ -277,7 +281,10 @@ am_hal_cc312_root_kdf_cmac(const uint8_t *pLabel,
     uint32_t bytesToCopy;
     uint32_t remaining;
     uint32_t lengthBits;
-    am_hal_cc312_aes_context_t aesCtx;
+
+    // am_hal_cc312_aes_context_t is more strictly aligned (32 bytes) than the
+    // stack (8 bytes). Declare it static to avoid the compiler error.
+    static am_hal_cc312_aes_context_t aesCtx;
     uint8_t dataIn[1U + AM_HAL_CC312_ROOT_KDF_MAX_LABEL_BYTES + 1U +
                    AM_HAL_CC312_ROOT_KDF_MAX_CONTEXT_BYTES + 2U];
     uint8_t cmac[AM_HAL_CC312_ROOT_KDF_CMAC_BYTES];
