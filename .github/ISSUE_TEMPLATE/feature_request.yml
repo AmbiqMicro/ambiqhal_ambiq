@@ -1,0 +1,37 @@
+name: Feature request
+description: Something you need in the HAL that isn't there yet.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: The HAL function, driver, component or part support you're missing.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why you need it
+      description: What you're trying to build, and what's blocking you today.
+    validations:
+      required: true
+  - type: dropdown
+    id: parts
+    attributes:
+      label: Part
+      multiple: true
+      options:
+        - Apollo2
+        - Apollo3 / Apollo3 Blue
+        - Apollo3 Blue Plus
+        - Apollo4 Plus / Apollo4 Blue Plus
+        - Apollo510 / Apollo510B
+        - Apollo510L
+        - Apollo330P
+        - Other
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Links, the AmbiqSuite version that already has it, deadlines.

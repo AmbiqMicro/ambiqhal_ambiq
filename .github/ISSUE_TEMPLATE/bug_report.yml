@@ -1,0 +1,64 @@
+name: Bug report
+description: Something in the HAL doesn't work.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens
+      description: What goes wrong? Keep it short.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The Zephyr sample or AmbiqSuite example, the build command, and what you do on the board.
+      placeholder: |
+        west build -b apollo510_evb samples/hello_world
+        west flash
+        Power cycle the board, then ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: parts
+    attributes:
+      label: Part
+      multiple: true
+      options:
+        - Apollo2
+        - Apollo3 / Apollo3 Blue
+        - Apollo3 Blue Plus
+        - Apollo4 Plus / Apollo4 Blue Plus
+        - Apollo510 / Apollo510B
+        - Apollo510L
+        - Apollo330P
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: HAL area
+      description: The file, driver or component, if you know it.
+      placeholder: mcu/apollo510/hal/am_hal_i2s.c, or components/graphics
+  - type: input
+    id: hal-version
+    attributes:
+      label: HAL revision
+      description: The HAL commit, or the Zephyr release that pins it.
+      placeholder: d3278ec4, or v4.3.0-ambiq.v1.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Console output or build errors. Paste as text, not screenshots.
+      render: shell
