@@ -380,7 +380,7 @@ am_hal_stimer_check_compare_delta_set(uint32_t ui32CmprInstance)
 #ifndef AM_HAL_DISABLE_API_VALIDATION
     if ( ui32CmprInstance > 7 )
     {
-        return AM_HAL_STATUS_OUT_OF_RANGE;
+        return false;
     }
 #endif
     uint32_t curTimer;
@@ -489,6 +489,72 @@ am_hal_stimer_compare_delta_set(uint32_t ui32CmprInstance, uint32_t ui32Delta)
         }
         curTimer = am_hal_stimer_counter_get();
     } while (1);
+
+    return ui32Ret;
+}
+
+//*****************************************************************************
+//
+// Set the compare value without blocking.
+//
+//*****************************************************************************
+uint32_t
+am_hal_stimer_compare_delta_try_set(uint32_t ui32CmprInstance,
+                                    uint32_t ui32Delta,
+                                    uint32_t ui32Now)
+{
+    uint32_t ui32Ret = AM_HAL_STATUS_SUCCESS;
+
+#ifndef AM_HAL_DISABLE_API_VALIDATION
+    if ( ui32CmprInstance > 7 )
+    {
+        return AM_HAL_STATUS_OUT_OF_RANGE;
+    }
+#endif
+
+    AM_CRITICAL_BEGIN
+
+    uint32_t ui32Cur = am_hal_stimer_counter_get();
+
+    //
+    // A write to COMPARE takes 3 STIMER clock cycles to complete. If the
+    // previous write to this instance is still in flight, do not write and do
+    // not wait; the caller picks another instance or retries later.
+    // The window test is done inside the critical section so that an ISR
+    // cannot write this instance between the test and the write.
+    //
+    if ( (ui32Cur - g_ui32LastStimer[ui32CmprInstance]) < 3 )
+    {
+        ui32Ret = AM_HAL_STATUS_IN_USE;
+    }
+    else
+    {
+        //
+        // Same compensation as am_hal_stimer_compare_delta_set(): 3 cycles of
+        // write latency (including the 1 cycle interrupt delay), plus the time
+        // elapsed since the caller sampled ui32Now.
+        //
+        uint32_t ui32Lag = 3 + (ui32Cur - ui32Now);
+
+        if ( ui32Delta > ui32Lag )
+        {
+            ui32Delta -= ui32Lag;
+        }
+        else
+        {
+            ui32Delta = 1;
+            ui32Ret = AM_HAL_STIMER_DELTA_TOO_SMALL;
+        }
+
+        AM_REGVAL(AM_REG_STIMER_COMPARE(0, ui32CmprInstance)) = ui32Delta;
+
+        //
+        // Get a snapshot when we set COMPARE
+        //
+        g_ui32LastStimer[ui32CmprInstance] = am_hal_stimer_counter_get();
+    }
+
+    AM_CRITICAL_END
 
     return ui32Ret;
 }
@@ -687,7 +753,7 @@ void
 am_hal_stimer_nvram_set(uint32_t ui32NvramNum, uint32_t ui32NvramVal)
 {
 #ifndef AM_HAL_DISABLE_API_VALIDATION
-    if ( ui32NvramNum > 3 )
+    if ( ui32NvramNum > 1 )
     {
         return;
     }
@@ -706,7 +772,7 @@ am_hal_stimer_nvram_set(uint32_t ui32NvramNum, uint32_t ui32NvramVal)
 uint32_t am_hal_stimer_nvram_get(uint32_t ui32NvramNum)
 {
 #ifndef AM_HAL_DISABLE_API_VALIDATION
-    if ( ui32NvramNum > 3 )
+    if ( ui32NvramNum > 1 )
     {
         return 0;
     }

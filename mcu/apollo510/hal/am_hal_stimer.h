@@ -66,7 +66,7 @@ extern "C"
 #define AM_REG_STIMER_CAPTURE(n, r)     ((&STIMER->SCAPT0) +   \
                                          (r * AM_HAL_STIMER_CAPTURE_OFFSET))
 
-//! Compute address of a given NVRAM register. r should be 0-3.
+//! Compute address of a given NVRAM register. r should be 0-1 (SNVR0, SNVR1; offset +0x58 is HALSTATES).
 #define AM_HAL_STIMER_NVRAM_OFFSET (&STIMER->SNVR1 - &STIMER->SNVR0)
 #define AM_REG_STIMER_NVRAM(n, r)       ((&STIMER->SNVR0) +    \
                                          (r * AM_HAL_STIMER_NVRAM_OFFSET))
@@ -291,6 +291,33 @@ extern uint32_t am_hal_stimer_compare_delta_set(uint32_t ui32CmprInstance,
 
 //*****************************************************************************
 //
+//! @brief Set the compare value without blocking.
+//!
+//! @param ui32CmprInstance is the compare register instance number (0-7).
+//! @param ui32Delta is the number of STIMER cycles after ui32Now at which the
+//!        compare interrupt should fire.
+//! @param ui32Now is the STIMER counter value the caller computed ui32Delta
+//!        from (for example from am_hal_stimer_counter_get()). Time that has
+//!        passed since then is subtracted from ui32Delta.
+//!
+//! Unlike am_hal_stimer_compare_delta_set(), this function never waits. If the
+//! previous write to this instance has not completed (3 STIMER cycles), it
+//! returns AM_HAL_STATUS_IN_USE without writing. Intended for RTOS timer
+//! drivers, which can use a different compare instance instead.
+//!
+//! @note A stale interrupt from the previous compare value can still arrive.
+//!
+//! @return AM_HAL_STATUS_SUCCESS, AM_HAL_STATUS_IN_USE,
+//!         AM_HAL_STIMER_DELTA_TOO_SMALL (written as the minimum) or
+//!         AM_HAL_STATUS_OUT_OF_RANGE.
+//
+//*****************************************************************************
+extern uint32_t am_hal_stimer_compare_delta_try_set(uint32_t ui32CmprInstance,
+                                                    uint32_t ui32Delta,
+                                                    uint32_t ui32Now);
+
+//*****************************************************************************
+//
 //! @brief Get the current stimer compare register value.
 //!
 //! @param ui32CmprInstance is the compare register instance number (0-7).
@@ -359,7 +386,7 @@ extern uint32_t am_hal_stimer_capture_get(uint32_t ui32CaptureNum);
 //
 //! @brief Set the current stimer nvram register value.
 //!
-//! @param ui32NvramNum is the NVRAM Register Number to read.
+//! @param ui32NvramNum is the NVRAM Register Number (0-1).
 //! @param ui32NvramVal is the value to write to NVRAM.
 //!
 //! This function can be used to read the value in an stimer NVRAM register.
@@ -371,7 +398,7 @@ extern void am_hal_stimer_nvram_set(uint32_t ui32NvramNum, uint32_t ui32NvramVal
 //
 //! @brief Get the current stimer nvram register value.
 //!
-//! @param ui32NvramNum is the NVRAM Register Number to read.
+//! @param ui32NvramNum is the NVRAM Register Number (0-1).
 //!
 //! This function can be used to read the value in an stimer NVRAM register.
 //!
