@@ -285,6 +285,33 @@ extern uint32_t am_hal_stimer_compare_delta_set(uint32_t ui32CmprInstance,
 
 //*****************************************************************************
 //
+//! @brief Set the compare value without blocking.
+//!
+//! @param ui32CmprInstance is the compare register instance number (0-7).
+//! @param ui32Delta is the number of STIMER cycles after ui32Now at which the
+//!        compare interrupt should fire.
+//! @param ui32Now is the STIMER counter value the caller computed ui32Delta
+//!        from (for example from am_hal_stimer_counter_get()). Time that has
+//!        passed since then is subtracted from ui32Delta.
+//!
+//! Unlike am_hal_stimer_compare_delta_set(), this function never waits. If the
+//! previous write to this instance has not completed (3 STIMER cycles), it
+//! returns AM_HAL_STATUS_IN_USE without writing. Intended for RTOS timer
+//! drivers, which can use a different compare instance instead.
+//!
+//! @note A stale interrupt from the previous compare value can still arrive.
+//!
+//! @return AM_HAL_STATUS_SUCCESS, AM_HAL_STATUS_IN_USE,
+//!         AM_HAL_STIMER_DELTA_TOO_SMALL (written as the minimum) or
+//!         AM_HAL_STATUS_OUT_OF_RANGE.
+//
+//*****************************************************************************
+extern uint32_t am_hal_stimer_compare_delta_try_set(uint32_t ui32CmprInstance,
+                                                    uint32_t ui32Delta,
+                                                    uint32_t ui32Now);
+
+//*****************************************************************************
+//
 //! @brief Get the current stimer compare register value.
 //!
 //! @param ui32CmprInstance is the compare register instance number (0-7).
