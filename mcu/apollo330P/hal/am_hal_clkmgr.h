@@ -468,6 +468,27 @@ extern uint32_t am_hal_clkmgr_board_info_get(am_hal_clkmgr_board_info_t *psClkMg
 //*****************************************************************************
 extern uint32_t am_hal_clkmgr_control(am_hal_clkmgr_control_e eControl, const void *pConfig);
 
+//*****************************************************************************
+//
+//! @brief Enable/disable automatic RFXTAL_CONFIG mailbox send.
+//!
+//! When disabled, AM_HAL_CLKMGR_CONFIGURE_RFXTAL still caches the trim, and
+//! am_hal_pwrctrl_rss_bootup() will not push RFXTAL_CONFIG_REQ. Call
+//! am_hal_clkmgr_rfxtal_config_push() later to send the cached config.
+//!
+//! @param bEnable - true to allow automatic send on boot / CONFIGURE.
+//!
+//! @return status - Status for the operation, as defined in am_hal_status_e
+//
+//*****************************************************************************
+extern uint32_t am_hal_clkmgr_rfxtal_auto_send_set(bool bEnable);
+
+//*****************************************************************************
+//! @brief Push cached RFXTAL config to RSS via mailbox (RFXTAL_CONFIG_REQ).
+//! @return status - Status for the operation, as defined in am_hal_status_e
+//*****************************************************************************
+extern uint32_t am_hal_clkmgr_rfxtal_config_push(void);
+
 #ifdef __cplusplus
 }
 #endif

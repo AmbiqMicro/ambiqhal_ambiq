@@ -118,6 +118,10 @@ static uint32_t g_ui32ClkMgrClkSrcBm[AM_HAL_CLKMGR_CLK_ID_MAX_PRIV][AM_HAL_CLKMG
 // Variable clock config - valid flags
 static bool g_bClkMgrClkCfgValid_HFRC   = true;
 static bool g_bClkMgrClkCfgValid_RFXTAL = false;
+// When false, CONFIGURE_RFXTAL caches only; rss_bootup skips RFXTAL_CONFIG_REQ.
+static bool g_bClkMgrRfxtalAutoSend = true;
+
+extern bool g_bMoxMsgPending;
 
 // Variable clock config - configured clock rate
 static uint32_t g_ui32ClkMgrClkCfgFreq_HFRC   = AM_HAL_CLKMGR_HFRC_FREQ_FREE_RUN_APPROX_48MHZ;
@@ -1133,6 +1137,14 @@ static inline void am_hal_clkmgr_wait_XTAL_HS_response(am_hal_clkmgr_xtalhs_op_e
     //
     if (*pbWaitFlag)
     {
+        //
+        // Disable the IPC RX IRQ during the poll so the response is handled
+        // only here via am_hal_ipc_mbox_msg_handler(), not by a concurrent
+        // IRQ that can leave g_bMoxMsgPending stuck.
+        //
+        uint32_t ui32IpcIrqWasEnabled = NVIC_GetEnableIRQ(IPC_PEND_MSG_IRQn);
+
+        NVIC_DisableIRQ(IPC_PEND_MSG_IRQn);
 
         while (*pui32WaitCounter)
         {
@@ -1157,6 +1169,11 @@ static inline void am_hal_clkmgr_wait_XTAL_HS_response(am_hal_clkmgr_xtalhs_op_e
             }
             am_hal_delay_us(AM_HAL_CLKMGR_CLOCK_STABILIZING_LOOP_US);
             (*pui32WaitCounter)--;
+        }
+
+        if (ui32IpcIrqWasEnabled)
+        {
+            NVIC_EnableIRQ(IPC_PEND_MSG_IRQn);
         }
     }
 
@@ -2680,6 +2697,14 @@ uint32_t am_hal_clkmgr_private_rfxtal_config_send(void)
         return ui32Status;
     }
 
+    if (!g_bClkMgrRfxtalAutoSend)
+    {
+        //
+        // Config is cached; caller will push later via am_hal_clkmgr_rfxtal_config_push().
+        //
+        return ui32Status;
+    }
+
     g_bClkConfigWaiting_XTAL_HS = true;
     g_bClkConfigSuccess_XTAL_HS = false;
 
@@ -2702,8 +2727,44 @@ uint32_t am_hal_clkmgr_private_rfxtal_config_send(void)
         if (!g_bClkConfigSuccess_XTAL_HS)
         {
             ui32Status = AM_HAL_STATUS_TIMEOUT;
+            //
+            // mbox write sets g_bMoxMsgPending (blocks Buck LP). Clear on
+            // timeout so a missed RSP cannot leave LP blocked.
+            //
+            if (g_bMoxMsgPending)
+            {
+                g_bMoxMsgPending = false;
+                am_hal_sysctrl_ipc_pending_notify(false);
+            }
         }
     }
+
+    return ui32Status;
+}
+
+//*****************************************************************************
+//
+// Enable/disable automatic RFXTAL_CONFIG mailbox send
+//
+//*****************************************************************************
+uint32_t am_hal_clkmgr_rfxtal_auto_send_set(bool bEnable)
+{
+    g_bClkMgrRfxtalAutoSend = bEnable;
+    return AM_HAL_STATUS_SUCCESS;
+}
+
+//*****************************************************************************
+//
+// Push cached RFXTAL config to RSS via mailbox
+//
+//*****************************************************************************
+uint32_t am_hal_clkmgr_rfxtal_config_push(void)
+{
+    bool bPrev = g_bClkMgrRfxtalAutoSend;
+
+    g_bClkMgrRfxtalAutoSend = true;
+    uint32_t ui32Status = am_hal_clkmgr_private_rfxtal_config_send();
+    g_bClkMgrRfxtalAutoSend = bPrev;
 
     return ui32Status;
 }
