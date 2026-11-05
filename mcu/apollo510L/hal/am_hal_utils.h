@@ -117,6 +117,33 @@ extern uint32_t am_hal_delay_us_status_check(uint32_t ui32usMaxDelay, uint32_t u
 
 //*****************************************************************************
 //
+//! @brief Delays while waiting for a status to equal OR not-equal to a value,
+//! and stops early when an interrupt that makes WFI return is pending.
+//!
+//! @param ui32usMaxDelay - Maximum number of ~1uS delay loops.
+//! @param ui32Address    - Address of the register for the status change.
+//! @param ui32Mask   - Mask for the status change.
+//! @param ui32Value  - Target value for the status change.
+//! @param bIsEqual   - Check for equal if true; not-equal if false.
+//!
+//! Works like am_hal_delay_us_status_check(), for a wait that comes just
+//! before WFI. It also stops when an interrupt is pending and the core is in
+//! thread mode with BASEPRI and FAULTMASK clear. WFI then returns at once,
+//! even with PRIMASK set, so waiting longer only delays that interrupt. From
+//! a handler, or with BASEPRI or FAULTMASK set, it waits as
+//! am_hal_delay_us_status_check() does.
+//!
+//! @returns AM_HAL_STATUS_SUCCESS = status change detected.
+//!          AM_HAL_STATUS_IN_USE  = stopped early, an interrupt is pending.
+//!          AM_HAL_STATUS_TIMEOUT = timeout.
+//
+//*****************************************************************************
+extern uint32_t am_hal_delay_us_status_check_wake(uint32_t ui32usMaxDelay, uint32_t ui32Address,
+                                     uint32_t ui32Mask, uint32_t ui32Value,
+                                     bool bIsEqual);
+
+//*****************************************************************************
+//
 //!  @brief Read words
 //!
 //!  @param pSrcAddr The starting address to read from.

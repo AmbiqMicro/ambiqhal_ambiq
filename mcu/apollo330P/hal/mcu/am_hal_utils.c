@@ -291,6 +291,65 @@ am_hal_delay_us_status_check(uint32_t ui32usMaxDelay, uint32_t ui32Address,
 
 //*****************************************************************************
 //
+// Delays while waiting for a status to equal OR not-equal to a value, and
+// stops early when an interrupt that makes WFI return is pending.
+//
+//*****************************************************************************
+uint32_t
+am_hal_delay_us_status_check_wake(uint32_t ui32usMaxDelay, uint32_t ui32Address,
+                                  uint32_t ui32Mask, uint32_t ui32Value,
+                                  bool bIsEqual)
+{
+    while ( 1 )
+    {
+        //
+        // Check the status
+        //
+        if ( bIsEqual )
+        {
+            if ( ( AM_REGVAL(ui32Address) & ui32Mask ) == ui32Value )
+            {
+                return AM_HAL_STATUS_SUCCESS;
+            }
+        }
+        else
+        {
+            if ( ( AM_REGVAL(ui32Address) & ui32Mask ) != ui32Value )
+            {
+                return AM_HAL_STATUS_SUCCESS;
+            }
+        }
+
+        //
+        // In thread mode with BASEPRI and FAULTMASK clear, any pending
+        // interrupt makes WFI return at once.
+        //
+        if ( _FLD2VAL(SCB_ICSR_VECTPENDING, SCB->ICSR) &&
+             !_FLD2VAL(SCB_ICSR_VECTACTIVE, SCB->ICSR) &&
+             ( __get_BASEPRI() == 0 ) && ( __get_FAULTMASK() == 0 ) )
+        {
+            return AM_HAL_STATUS_IN_USE;
+        }
+
+        if ( ui32usMaxDelay-- )
+        {
+            //
+            // Call the ROM helper cycle function to delay for about 1 microsecond.
+            //
+            am_hal_delay_us(1);
+        }
+        else
+        {
+            break;
+        }
+    }
+
+    return AM_HAL_STATUS_TIMEOUT;
+
+} // am_hal_delay_us_status_check_wake()
+
+//*****************************************************************************
+//
 //!  @brief Read a word
 //!
 //!  @param pAddr The address to read.

@@ -369,12 +369,13 @@ am_hal_sysctrl_sleep(am_hal_sysctrl_sleep_type_e eSleepType)
     }
 
     //
-    // Wait (up to 1 ms) for either FULLRETCACHE (bit 19) or
-    // FUNCRETCACHE (bit 21) in CPUPWRSTATUS to be set.
+    // Wait (up to 100 us) for either FULLRETCACHE (bit 19) or
+    // FUNCRETCACHE (bit 21) in CPUPWRSTATUS to be set, or until an interrupt
+    // that makes WFI return is pending.
     //
     if ( sActCpdlpConfig.eElpConfig != AM_HAL_PWRCTRL_ELP_OFF )
     {
-        am_hal_delay_us_status_check(1000,
+        am_hal_delay_us_status_check_wake(100,
                                     (uint32_t) &PWRCTRL->CPUPWRSTATUS,
                                     PWRCTRL_CPUPWRSTATUS_FULLRETCACHE_Msk |
                                     PWRCTRL_CPUPWRSTATUS_FUNCRETCACHE_Msk,
