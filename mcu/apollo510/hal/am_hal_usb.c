@@ -446,6 +446,7 @@ static bool g_bUSBDMA0Busy = false;
 #define POWER_HSEnab_Set(pUSB)                 *((volatile uint8_t *)&(pUSB->CFG0) + 1) |=  (USB_CFG0_HSEnab_Msk >> 8)
 #define POWER_HSEnab_Clear(pUSB)               *((volatile uint8_t *)&(pUSB->CFG0) + 1) &= ~(USB_CFG0_HSEnab_Msk >> 8)
 #define POWER_HSMode(pUSB)                     *((volatile uint8_t *)&(pUSB->CFG0) + 1) &   (USB_CFG0_HSMode_Msk >> 8)
+#define POWER_HSEnab(pUSB)                     *((volatile uint8_t *)&(pUSB->CFG0) + 1) &   (USB_CFG0_HSEnab_Msk >> 8)
 #define POWER_Reset(pUSB)                      *((volatile uint8_t *)&(pUSB->CFG0) + 1) &   (USB_CFG0_Reset_Msk >> 8)
 #define POWER_Resume_Set(pUSB)                 *((volatile uint8_t *)&(pUSB->CFG0) + 1) |=  (USB_CFG0_Resume_Msk >> 8)
 #define POWER_Resume_Clear(pUSB)               *((volatile uint8_t *)&(pUSB->CFG0) + 1) &= ~(USB_CFG0_Resume_Msk >> 8)
@@ -2848,8 +2849,10 @@ am_hal_usb_ep_init(void *pHandle, uint8_t ui8EpAddr, uint8_t ui8EpAttr, uint16_t
     // Normally USB stack endpoint descriptor should define
     // 64  bytes max packet for full speed
     // 512 bytes max packet for high speed
+    // Check the speed the device is configured for, so high-speed
+    // endpoints can be set up before the host has negotiated speed.
     //
-    bool bhspeed = POWER_HSMode(pUSB);
+    bool bhspeed = POWER_HSEnab(pUSB);
 
     if ( (ui16MaxPacket > am_hal_usb_fifo_size(EP_FIFO_SZ_64)) && !bhspeed )
     {
