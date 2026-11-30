@@ -22,7 +22,7 @@ released.
 URL
 ===
 
-   https://github.com/AmbiqMicro/hal_ambiq_internal
+   https://github.com/AmbiqMicro/ambiqhal_ambiq
 
 Status
 ======
