@@ -208,7 +208,7 @@
 
 #define DTCM_BASE_NAME                  20000000
 #define DTCM_BASE_ADDR                  0x20000000UL
-#define DTCM_MAX_SIZE                   0x7C000UL
+#define DTCM_MAX_SIZE                   0x80000UL
 
 #define SSRAM_BASE_NAME                 20080000
 #define SSRAM_BASE_ADDR                 0x20080000UL
