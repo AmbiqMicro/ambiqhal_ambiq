@@ -779,6 +779,7 @@ am_hal_uart_dma_abort(void *pHandle)
     // DMA count cleared.
     //
     UARTn(ui32Module)->COUNT_b.TOTCOUNT = 0x0;
+    pState->bDMABusy = false;
 }
 
 //*****************************************************************************
