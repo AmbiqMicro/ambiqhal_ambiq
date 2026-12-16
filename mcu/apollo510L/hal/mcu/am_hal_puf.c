@@ -191,7 +191,7 @@ am_hal_puf_get_entropy(uint8_t * buffer, uint16_t length)
     // While the passed in length is greater than zero grab data from RNG
     // and save to output.
     //
-    while ((length > 0) & (fail_cnt < 5))
+    while ((length > 0) && (fail_cnt < 5))
     {
         uint32_t word = get_entropy_u32();
         size_t copy_length = MIN(sizeof(uint32_t), length);
@@ -210,7 +210,7 @@ am_hal_puf_get_entropy(uint8_t * buffer, uint16_t length)
         length -= copy_length;
     }
 
-    if (fail_cnt == 6)
+    if (fail_cnt >= 5)
     {
         return AM_HAL_STATUS_FAIL;
     }

@@ -147,7 +147,7 @@ get_ui32_dcu_mask(uint64_t ui64DcuMask, uint8_t threeBitVal)
     {
         if ((ui64DcuMask & AM_HAL_DCURAWVAL_MASK) == threeBitVal)
         {
-            ui32Mask |= (1 << (AM_HAL_DCU_NUMDCU - i - 1));
+            ui32Mask |= (1 << (AM_HAL_DCU_NUMDCU - i));
         }
         ui64DcuMask >>= 3;
     }
