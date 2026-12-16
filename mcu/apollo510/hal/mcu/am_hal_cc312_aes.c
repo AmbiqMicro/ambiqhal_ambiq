@@ -314,7 +314,8 @@ process_exit:
 //! @param ctx    Pointer to AES context.
 //! @param mode   Cipher mode (CTR or OFB).
 //! @param length Number of bytes to process.
-//! @param iv_off Pointer to stream offset (must be zero if provided).
+//! @param iv_off Pointer to offset in the current keystream block (0-15);
+//!               updated on return. NULL means offset 0 and no continuation.
 //! @param iv     Pointer to 16-byte IV/counter buffer.
 //! @param input  Pointer to input data.
 //! @param output Pointer to output data.
@@ -332,8 +333,12 @@ am_hal_aes_crypt_ctr_ofb(am_hal_cc312_aes_context_t *ctx,
                          uint8_t *output)
 {
     uint32_t status;
+    uint32_t n;
+    uint32_t full;
     am_hal_cc312_buffer_t input_info;
     am_hal_cc312_buffer_t output_info;
+    uint8_t ks_in[AES_BLOCK_SIZE] __attribute__((aligned(AM_HAL_CC312_DMA_ALIGNMENT)));
+    uint8_t ks_out[AES_BLOCK_SIZE] __attribute__((aligned(AM_HAL_CC312_DMA_ALIGNMENT)));
 
     //
     // Input validation.
@@ -348,34 +353,74 @@ am_hal_aes_crypt_ctr_ofb(am_hal_cc312_aes_context_t *ctx,
         return AM_HAL_STATUS_INVALID_ARG;
     }
 
-    if ((iv_off != NULL) && (*iv_off != 0))
+    n = (iv_off != NULL) ? *iv_off : 0U;
+    if (n >= AES_BLOCK_SIZE)
     {
         return AM_HAL_STATUS_INVALID_ARG;
     }
 
     //
-    // Set mode and copy IV to context.
+    // Use the keystream left over from the last partial block.
     //
+    while ((n != 0U) && (length > 0U))
+    {
+        *output++ = *input++ ^ ctx->tempBuff[n];
+        n = (n + 1U) % AES_BLOCK_SIZE;
+        length--;
+    }
+
     ctx->mode = mode;
-    memcpy(ctx->ivBuf, iv, AES_BLOCK_SIZE);
-
-    status = am_hal_cc312_aes_set_data_buffers_info(input, &input_info,
-                                                    output, &output_info);
-    if (status != AM_HAL_STATUS_SUCCESS)
+    full = length & ~(AES_BLOCK_SIZE - 1U);
+    if (full != 0U)
     {
-        return status;
-    }
-
-    status = am_hal_cc312_aes_process(ctx, &input_info, &output_info, length);
-    if (status != AM_HAL_STATUS_SUCCESS)
-    {
-        return status;
+        memcpy(ctx->ivBuf, iv, AES_BLOCK_SIZE);
+        status = am_hal_cc312_aes_set_data_buffers_info(input, &input_info,
+                                                        output, &output_info);
+        if (status == AM_HAL_STATUS_SUCCESS)
+        {
+            status = am_hal_cc312_aes_process(ctx, &input_info, &output_info, full);
+        }
+        if (status != AM_HAL_STATUS_SUCCESS)
+        {
+            return status;
+        }
+        memcpy(iv, ctx->ivBuf, AES_BLOCK_SIZE);
+        input += full;
+        output += full;
+        length -= full;
     }
 
     //
-    // Copy updated IV back.
+    // Generate one keystream block for the tail and keep the unused bytes.
     //
-    memcpy(iv, ctx->ivBuf, AES_BLOCK_SIZE);
+    if (length != 0U)
+    {
+        memset(ks_in, 0, AES_BLOCK_SIZE);
+        memcpy(ctx->ivBuf, iv, AES_BLOCK_SIZE);
+        status = am_hal_cc312_aes_set_data_buffers_info(ks_in, &input_info,
+                                                        ks_out, &output_info);
+        if (status == AM_HAL_STATUS_SUCCESS)
+        {
+            status = am_hal_cc312_aes_process(ctx, &input_info, &output_info,
+                                              AES_BLOCK_SIZE);
+        }
+        if (status != AM_HAL_STATUS_SUCCESS)
+        {
+            return status;
+        }
+        memcpy(iv, ctx->ivBuf, AES_BLOCK_SIZE);
+        memcpy(ctx->tempBuff, ks_out, AES_BLOCK_SIZE);
+        while (length > 0U)
+        {
+            *output++ = *input++ ^ ctx->tempBuff[n++];
+            length--;
+        }
+    }
+
+    if (iv_off != NULL)
+    {
+        *iv_off = n;
+    }
 
     return AM_HAL_STATUS_SUCCESS;
 }

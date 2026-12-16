@@ -372,7 +372,10 @@ extern uint32_t am_hal_cc312_aes_set_data_buffers_info(const uint8_t *input,
 //!
 //! @param ctx           - Pointer to AES context (must be initialized with key).
 //! @param length        - Length of input/output data in bytes.
-//! @param nc_off        - Pointer to nonce/counter offset (must be 0).
+//! @param nc_off        - Pointer to nonce/counter offset in the current keystream
+//!                        block (0-15); updated on return.
+//!                        Pass non-NULL to continue a stream across calls
+//!                        when length is not a multiple of 16.
 //! @param nonce_counter - Pointer to 16-byte nonce/counter (IV).
 //! @param input         - Pointer to input data.
 //! @param output        - Pointer to output buffer.
@@ -445,7 +448,10 @@ extern uint32_t am_hal_aes_cmac(am_hal_cc312_aes_context_t *ctx,
 //!
 //! @param ctx     - Pointer to AES context (must be initialized with key).
 //! @param length  - Length of input/output data in bytes.
-//! @param iv_off  - Pointer to IV offset (must be 0).
+//! @param iv_off  - Pointer to IV offset in the current keystream
+//!                  block (0-15); updated on return.
+//!                  Pass non-NULL to continue a stream across calls
+//!                  when length is not a multiple of 16.
 //! @param iv      - Pointer to 16-byte IV (initialization vector).
 //! @param input   - Pointer to input data.
 //! @param output  - Pointer to output buffer.
