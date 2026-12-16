@@ -681,12 +681,12 @@ am_hal_bootloader_exit(uint32_t *pImage, bool bEnableDebuggerOnExit)
             // Clear the flag in scratch0
             //
             MCUCTRL->SCRATCH0 &= ~0x1;
-            uint32_t dhcsr = DCB->DSCSR;
+            uint32_t dhcsr = DCB->DHCSR;
 
             //
             // Halt the core and enable the debugger
             //
-            DCB->DSCSR = (uint32_t)(0xA05FUL << 16) | (dhcsr & 0xFFFF) | 0x3;
+            DCB->DHCSR = (uint32_t)(0xA05FUL << 16) | (dhcsr & 0xFFFF) | 0x3;
 
             //
             // Resume from halt
