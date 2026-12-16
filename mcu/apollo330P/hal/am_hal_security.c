@@ -462,6 +462,15 @@ am_hal_crc(uint32_t *pui32StartAddr, uint32_t ui32SizeBytes, uint32_t *pui32Crc)
     uint32_t ui32NextBoundary;
     uint32_t ui32CurrentCrc = 0xFFFFFFFF;
 
+    //
+    // Nothing is mapped between the end of DTCM and the start of SSRAM.
+    //
+    if (((uint32_t)pui32StartAddr < SSRAM_BASEADDR) &&
+        (((uint32_t)pui32StartAddr + ui32SizeBytes - 1) > DTCM_END))
+    {
+        return AM_HAL_STATUS_OUT_OF_RANGE;
+    }
+
     if ( SECURITY->CTRL_b.ENABLE )
     {
         SECURITY->CTRL_b.ENABLE = 0x00;
